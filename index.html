@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Quiz Multithèmes (5 thèmes × 15 questions)</title>
+  <style>
+    :root{
+      --primary:#007BFF;
+      --primary-dark:#0056b3;
+      --accent:#FF5722;
+      --good:#00C853;
+      --bad:#D50000;
+      --warn:#FFC107;
+      --success:#4CAF50;
+    }
+    body{
+      font-family: Arial, Helvetica, sans-serif;
+      text-align:center;
+      background:#f0f0f0;
+      margin:0;
+      padding:40px 20px;
+      font-size:18px;
+    }
+    h1{
+      font-size:32px;
+      margin:0 0 20px;
+    }
+    .themes{
+      display:flex;
+      flex-wrap:wrap;
+      justify-content:center;
+      gap:18px;
+      margin-top:10px;
+    }
+    button{
+      padding:14px 24px;
+      font-size:18px;
+      border:none;
+      border-radius:12px;
+      cursor:pointer;
+      background:var(--primary);
+      color:#fff;
+      transition:transform .2s, background .2s, opacity .2s;
+      font-weight:700;
+      box-shadow:0 4px 10px rgba(0,0,0,.15);
+    }
+    button:hover:enabled{ background:var(--primary-dark); transform:translateY(-1px) scale(1.02); }
+    button:disabled{ opacity:.6; cursor:not-allowed; transform:none; }
+    #quiz-container{ display:none; max-width:900px; margin:24px auto 0; background:#fff; border-radius:16px; padding:22px; box-shadow:0 8px 24px rgba(0,0,0,.08); }
+    #question{ font-size:22px; margin:10px 0 14px; }
+    #answers{ margin-top:8px; }
+    #answers button{
+      display:block; width:min(520px, 92%); margin:12px auto;
+      background:var(--accent); font-weight:700;
+    }
+    #answers button:hover:enabled{ background:#e64a19; }
+    #answers button.correct{ background:var(--good) !important; }
+    #answers button.wrong{ background:var(--bad) !important; }
+    #next-btn{ display:none; margin-top:14px; background:var(--warn); color:#111; }
+    #menu-btn{ display:none; margin-top:14px; background:var(--success); color:#fff; }
+    #progress-wrap{ margin:6px 0 14px; }
+    #progress-text{ margin:6px 0 8px; font-weight:700; }
+    #bar{
+      width:100%; height:14px; background:#e7e7e7; border-radius:999px; overflow:hidden;
+      box-shadow:inset 0 1px 2px rgba(0,0,0,.08);
+    }
+    #fill{ height:100%; width:0%; background:var(--primary); transition:width .35s ease; }
+    .record{ margin-top:10px; font-size:16px; color:#444; }
+  </style>
+</head>
+<body>
+  <h1 id="title">Choisis ton thème de Quiz 🎯</h1>
+
+  <!-- MENU -->
+  <div id="menu" class="themes">
+    <button onclick="startQuiz('voiture')">🚗 Voiture</button>
+    <button onclick="startQuiz('geographie')">🌍 Géographie</button>
+    <button onclick="startQuiz('drapeaux')">🚩 Drapeaux</button>
+    <button onclick="startQuiz('maths')">➕ Maths</button>
+    <button onclick="startQuiz('mystere')">❓ Mystère</button>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quiz-container">
+    <div id="progress-wrap">
+      <div id="bar"><div id="fill"></div></div>
+      <div id="progress-text"></div>
+    </div>
+    <p id="question"></p>
+    <div id="answers"></div>
+    <button id="next-btn" onclick="nextQuestion()">➡️ Question suivante</button>
+    <button id="menu-btn" onclick="returnToMenu()">⬅️ Retour au menu</button>
+    <div id="record" class="record"></div>
+  </div>
+
+  <script>
+    const quizzes = {
+      voiture: [
+        { question: "Quelle marque fabrique la Mustang ?", answers: ["Ford","Dodge","Chevrolet","Nissan"], correct: 0 },
+        { question: "Quelle voiture est surnommée 'La Coccinelle' ?", answers: ["Fiat 500","Volkswagen Beetle","Renault 4","Mini Cooper"], correct: 1 },
+        { question: "Quelle entreprise produit la Tesla Model S ?", answers: ["Tesla","BMW","Mercedes","Toyota"], correct: 0 },
+        { question: "Quelle marque a créé la Clio ?", answers: ["Peugeot","Citroën","Renault","Fiat"], correct: 2 },
+        { question: "La 2CV est une voiture de quelle marque ?", answers: ["Citroën","Peugeot","Renault","Fiat"], correct: 0 },
+        { question: "Quelle marque produit la Golf ?", answers: ["Volkswagen","Ford","Honda","Toyota"], correct: 0 },
+        { question: "Quelle est la voiture électrique la plus vendue ?", answers: ["Nissan Leaf","Tesla Model 3","BMW i3","Renault Zoe"], correct: 1 },
+        { question: "Quelle marque fabrique la Camaro ?", answers: ["Chevrolet","Ford","Dodge","Toyota"], correct: 0 },
+        { question: "Quel constructeur japonais produit la Civic ?", answers: ["Toyota","Honda","Nissan","Mazda"], correct: 1 },
+        { question: "La Ferrari est originaire de quel pays ?", answers: ["Allemagne","Italie","France","USA"], correct: 1 },
+        { question: "Quelle marque produit le pick-up F-150 ?", answers: ["Ford","Chevrolet","Dodge","Toyota"], correct: 0 },
+        { question: "Quel constructeur fabrique le SUV Q5 ?", answers: ["Audi","BMW","Mercedes","Volkswagen"], correct: 0 },
+        { question: "La Porsche 911 est de quel pays ?", answers: ["USA","Allemagne","Italie","France"], correct: 1 },
+        { question: "Quelle marque produit le Roadster MX-5 ?", answers: ["Mazda","Honda","Toyota","Nissan"], correct: 0 },
+        { question: "Le constructeur Bugatti est célèbre pour ?", answers: ["Voitures de luxe","Motos","Camions","Vélos"], correct: 0 }
+      ],
+      geographie: [
+        { question: "Quel est le plus grand pays du monde ?", answers: ["Canada","Russie","Chine","USA"], correct: 1 },
+        { question: "Quelle est la capitale de l’Australie ?", answers: ["Sydney","Canberra","Melbourne","Perth"], correct: 1 },
+        { question: "Quel fleuve traverse l’Égypte ?", answers: ["Niger","Nil","Congo","Zambèze"], correct: 1 },
+        { question: "Quel est le plus petit pays du monde ?", answers: ["Monaco","Vatican","Malte","Andorre"], correct: 1 },
+        { question: "Combien y a-t-il de continents ?", answers: ["5","6","7","8"], correct: 2 },
+        { question: "Quelle est la capitale du Japon ?", answers: ["Tokyo","Kyoto","Osaka","Hiroshima"], correct: 0 },
+        { question: "Quel est le plus long fleuve du monde ?", answers: ["Nil","Amazone","Yangtsé","Mississippi"], correct: 1 },
+        { question: "Quelle ville est surnommée 'la ville lumière' ?", answers: ["Paris","Rome","New York","Londres"], correct: 0 },
+        { question: "Quel pays a la plus grande population ?", answers: ["Inde","Chine","USA","Brésil"], correct: 1 },
+        { question: "Quel désert est le plus grand ?", answers: ["Sahara","Gobi","Kalahari","Arabique"], correct: 0 },
+        { question: "Quelle est la capitale de l’Argentine ?", answers: ["Buenos Aires","Lima","Santiago","Montevideo"], correct: 0 },
+        { question: "Quel pays possède les chutes du Niagara ?", answers: ["USA et Canada","USA seulement","Canada seulement","Mexique"], correct: 0 },
+        { question: "Quelle mer sépare l’Europe de l’Afrique ?", answers: ["Mer Méditerranée","Mer Noire","Mer du Nord","Mer Baltique"], correct: 0 },
+        { question: "Quel pays est surnommé 'le pays du soleil levant' ?", answers: ["Chine","Japon","Thaïlande","Corée du Sud"], correct: 1 },
+        { question: "Quelle est la capitale de l’Espagne ?", answers: ["Barcelone","Madrid","Séville","Valence"], correct: 1 }
+      ],
+      drapeaux: [
+        { question: "Quel pays a un drapeau rouge avec un cercle blanc au centre ?", answers: ["Japon","Turquie","Bangladesh","Suisse"], correct: 0 },
+        { question: "Le drapeau tricolore bleu-blanc-rouge appartient à quel pays ?", answers: ["France","Italie","Pays-Bas","Russie"], correct: 0 },
+        { question: "Quel pays a une feuille d’érable sur son drapeau ?", answers: ["Canada","Mexique","Autriche","Norvège"], correct: 0 },
+        { question: "Le drapeau vert, blanc, rouge appartient à ?", answers: ["Italie","Mexique","Hongrie","Tous"], correct: 3 },
+        { question: "Quel pays a un drapeau rouge avec un croissant et une étoile blanche ?", answers: ["Turquie","Tunisie","Pakistan","Malaisie"], correct: 0 },
+        { question: "Quel pays a un drapeau avec un soleil rouge sur fond blanc ?", answers: ["Japon","Chine","Thaïlande","Corée du Sud"], correct: 0 },
+        { question: "Drapeau noir, rouge, jaune ?", answers: ["Allemagne","Belgique","Espagne","Italie"], correct: 0 },
+        { question: "Le drapeau avec croix rouge sur fond blanc ?", answers: ["Suisse","Angleterre","Danemark","Suède"], correct: 0 },
+        { question: "Drapeau bleu blanc rouge horizontal ?", answers: ["Pays-Bas","France","Russie","Luxembourg"], correct: 0 },
+        { question: "Drapeau rouge et blanc avec dragon ?", answers: ["Bhoutan","Pays de Galles","Chine","Japon"], correct: 0 },
+        { question: "Drapeau vert avec croissant ?", answers: ["Pakistan","Turquie","Algérie","Maroc"], correct: 0 },
+        { question: "Drapeau à étoiles blanches sur fond bleu ?", answers: ["USA","Chine","Inde","Australie"], correct: 0 },
+        { question: "Drapeau tricolore vert blanc rouge vertical ?", answers: ["Italie","Mexique","Hongrie","Irlande"], correct: 0 },
+        { question: "Drapeau jaune avec cercle rouge ?", answers: ["Japon","Chine","Vietnam","Corée du Sud"], correct: 0 },
+        { question: "Drapeau avec Union Jack ?", answers: ["Royaume-Uni","Australie","Nouvelle-Zélande","Toutes"], correct: 3 }
+      ],
+      maths: [
+        { question: "Combien font 12 × 8 ?", answers: ["96","108","88","112"], correct: 0 },
+        { question: "La racine carrée de 144 est ?", answers: ["10","11","12","13"], correct: 2 },
+        { question: "Résultat de 15 + 27 ?", answers: ["32","42","52","62"], correct: 1 },
+        { question: "Combien font 9² ?", answers: ["18","72","81","99"], correct: 2 },
+        { question: "Si x = 5, combien vaut 3x + 2 ?", answers: ["15","17","20","25"], correct: 1 },
+        { question: "5 × 6 ?", answers: ["30","35","25","32"], correct: 0 },
+        { question: "7 × 8 ?", answers: ["54","56","58","60"], correct: 1 },
+        { question: "10 ÷ 2 ?", answers: ["5","10","2","20"], correct: 0 },
+        { question: "25 + 17 ?", answers: ["42","43","40","41"], correct: 0 },
+        { question: "100 - 37 ?", answers: ["63","67","73","57"], correct: 0 },
+        { question: "12 × 12 ?", answers: ["144","124","142","148"], correct: 0 },
+        { question: "15 ÷ 3 ?", answers: ["5","6","4","3"], correct: 0 },
+        { question: "√81 ?", answers: ["7","8","9","10"], correct: 2 },
+        { question: "9 + 14 ?", answers: ["22","23","24","25"], correct: 1 },
+        { question: "50 ÷ 5 ?", answers: ["5","10","15","20"], correct: 1 }
+      ],
+      mystere: [
+        { question: "Qui a écrit 'Les Misérables' ?", answers: ["Molière","Victor Hugo","Balzac","Zola"], correct: 1 },
+        { question: "Quel est le symbole chimique de l’or ?", answers: ["Ag","Au","Fe","Pt"], correct: 1 },
+        { question: "En quelle année l’homme a marché sur la Lune ?", answers: ["1965","1969","1972","1980"], correct: 1 },
+        { question: "Qui peint la Joconde ?", answers: ["Picasso","Van Gogh","Léonard de Vinci","Raphaël"], correct: 2 },
+        { question: "Combien de joueurs dans une équipe de football ?", answers: ["9","10","11","12"], correct: 2 },
+        { question: "Qui a découvert l’Amérique ?", answers: ["Magellan","Colomb","Vespucci","Cook"], correct: 1 },
+        { question: "Quelle planète est la plus proche du Soleil ?", answers: ["Mercure","Vénus","Terre","Mars"], correct: 0 },
+        { question: "Qui a inventé l’ampoule électrique ?", answers: ["Edison","Tesla","Bell","Newton"], correct: 0 },
+        { question: "Quel est le plus grand océan ?", answers: ["Atlantique","Pacifique","Indien","Arctique"], correct: 1 },
+        { question: "Quelle langue est parlée au Brésil ?", answers: ["Espagnol","Portugais","Français","Anglais"], correct: 1 },
+        { question: "Qui a écrit 'Harry Potter' ?", answers: ["Tolkien","Rowling","Lewis","Martin"], correct: 1 },
+        { question: "Quelle est la capitale de l’Islande ?", answers: ["Reykjavik","Oslo","Helsinki","Stockholm"], correct: 0 },
+        { question: "Le Taj Mahal est situé dans quel pays ?", answers: ["Inde","Pakistan","Bangladesh","Iran"], correct: 0 },
+        { question: "Quel animal est connu pour sa mémoire ?", answers: ["Dauphin","Éléphant","Chien","Chat"], correct: 1 },
+        { question: "Combien de planètes dans le système solaire ?", answers: ["7","8","9","10"], correct: 1 }
+      ]
+    };
+
+    let currentQuiz = [];
+    let currentIndex = 0;
+    let score = 0;
+    let currentTheme = "";
+
+    function startQuiz(theme){
+      currentTheme = theme;
+      currentQuiz = quizzes[theme];
+      currentIndex = 0;
+      score = 0;
+
+      document.getElementById("menu").style.display = "none";
+      document.getElementById("title").textContent = "Quiz " + theme.charAt(0).toUpperCase() + theme.slice(1);
+      document.getElementById("quiz-container").style.display = "block";
+      document.getElementById("record").textContent = "";
+
+      showQuestion();
+    }
+
+    function showQuestion(){
+      const q = currentQuiz[currentIndex];
+      // Progress
+      document.getElementById("progress-text").textContent = `Question ${currentIndex + 1} / ${currentQuiz.length}`;
+      document.getElementById("fill").style.width = ((currentIndex + 1) / currentQuiz.length) * 100 + "%";
+
+      // Question
+      document.getElementById("question").textContent = q.question;
+
+      // Answers
+      const answersDiv = document.getElementById("answers");
+      answersDiv.innerHTML = "";
+      // build shuffled answers with original index
+      const shuffled = q.answers.map((text, idx) => ({ text, idx }))
+                                .sort(() => Math.random() - 0.5);
+
+      shuffled.forEach(({text, idx}) => {
+        const btn = document.createElement("button");
+        btn.textContent = text;
+        btn.dataset.originalIndex = idx; // keep original index
+        btn.onclick = () => checkAnswer(idx, btn); // pass original index
+        answersDiv.appendChild(btn);
+      });
+
+      document.getElementById("next-btn").style.display = "none";
+      document.getElementById("menu-btn").style.display = "none";
+    }
+
+    function checkAnswer(choiceIndex, clickedBtn){
+      const q = currentQuiz[currentIndex];
+      const allBtns = document.querySelectorAll("#answers button");
+
+      // lock
+      allBtns.forEach(b => b.disabled = true);
+
+      // mark chosen
+      if (choiceIndex === q.correct){
+        clickedBtn.classList.add("correct");
+        score++;
+      } else {
+        clickedBtn.classList.add("wrong");
+      }
+
+      // highlight the real correct button
+      allBtns.forEach(b => {
+        if (Number(b.dataset.originalIndex) === q.correct) {
+          b.classList.add("correct");
+        }
+      });
+
+      document.getElementById("next-btn").style.display = "inline-block";
+    }
+
+    function nextQuestion(){
+      currentIndex++;
+      if (currentIndex < currentQuiz.length){
+        showQuestion();
+      } else {
+        endQuiz();
+      }
+    }
+
+    function endQuiz(){
+      const total = currentQuiz.length;
+      const key = "record_" + currentTheme;
+      const previous = Number(localStorage.getItem(key) || 0);
+
+      let msg = `🎉 Quiz terminé ! Score : ${score} / ${total}`;
+      if (score > previous){
+        localStorage.setItem(key, score);
+        msg += "  🏆 Nouveau record !";
+      } else {
+        msg += `  |  Record : ${previous}/${total}`;
+      }
+
+      document.getElementById("question").textContent = msg;
+      document.getElementById("answers").innerHTML = "";
+      document.getElementById("progress-text").textContent = "";
+      document.getElementById("fill").style.width = "100%";
+      document.getElementById("record").textContent = "Astuce : choisis un autre thème pour battre ton record !";
+
+      document.getElementById("next-btn").style.display = "none";
+      document.getElementById("menu-btn").style.display = "inline-block";
+    }
+
+    function returnToMenu(){
+      document.getElementById("quiz-container").style.display = "none";
+      document.getElementById("menu").style.display = "flex";
+      document.getElementById("title").textContent = "Choisis ton thème de Quiz 🎯";
+      document.getElementById("fill").style.width = "0%";
+      document.getElementById("progress-text").textContent = "";
+      document.getElementById("record").textContent = "";
+    }
+  </script>
+</body>
+</html>
